@@ -13,8 +13,16 @@ export type ApiKeyRecord = {
   lastUsedAt: string | null;
 };
 
+export type ApiUsageRecord = {
+  id: string;
+  endpoint: string;
+  keyId: string;
+  timestamp: string;
+};
+
 type KeyDb = {
   keys: ApiKeyRecord[];
+  usage: ApiUsageRecord[];
 };
 
 const STORE_FILE = path.join(process.cwd(), "data", "keys.json");
@@ -24,7 +32,7 @@ async function ensureStore() {
   try {
     await fs.access(STORE_FILE);
   } catch {
-    const seed: KeyDb = { keys: [] };
+    const seed: KeyDb = { keys: [], usage: [] };
     await fs.writeFile(STORE_FILE, JSON.stringify(seed, null, 2), "utf8");
   }
 }
@@ -33,7 +41,10 @@ async function readStore(): Promise<KeyDb> {
   await ensureStore();
   const raw = await fs.readFile(STORE_FILE, "utf8");
   const parsed = JSON.parse(raw) as Partial<KeyDb>;
-  return { keys: parsed.keys || [] };
+  return {
+    keys: parsed.keys || [],
+    usage: parsed.usage || [],
+  };
 }
 
 async function writeStore(db: KeyDb) {
@@ -83,4 +94,40 @@ export async function revokeKey(id: string) {
   target.revoked = true;
   await writeStore(db);
   return true;
+}
+
+export async function findActiveKeyByPlainValue(plainKey: string) {
+  const db = await readStore();
+  const targetHash = hashApiKey(plainKey);
+  return db.keys.find((k) => !k.revoked && k.keyHash === targetHash) || null;
+}
+
+export async function recordApiUsage(keyId: string, endpoint: string) {
+  const db = await readStore();
+  db.usage.push({
+    id: crypto.randomUUID(),
+    keyId,
+    endpoint,
+    timestamp: new Date().toISOString(),
+  });
+
+  const key = db.keys.find((k) => k.id === keyId);
+  if (key) {
+    key.requestsCount += 1;
+    key.lastUsedAt = new Date().toISOString();
+  }
+
+  await writeStore(db);
+}
+
+export async function getUsageSummary() {
+  const db = await readStore();
+  return {
+    totalRequests: db.usage.length,
+    thisMonthRequests: db.usage.filter((u) => {
+      const now = new Date();
+      const t = new Date(u.timestamp);
+      return t.getUTCFullYear() === now.getUTCFullYear() && t.getUTCMonth() === now.getUTCMonth();
+    }).length,
+  };
 }

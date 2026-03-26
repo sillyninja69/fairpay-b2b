@@ -3,6 +3,7 @@ import { ReactNode } from "react";
 
 const nav = [
   { href: "/dashboard/api-keys", label: "API Keys" },
+  { href: "/dashboard/billing", label: "Billing" },
   { href: "/docs", label: "Docs" },
   { href: "/", label: "Home" },
 ];

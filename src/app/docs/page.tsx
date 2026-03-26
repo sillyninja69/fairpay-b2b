@@ -25,6 +25,23 @@ export default function DocsPage() {
           <h2 className="text-xl font-semibold">Use Key</h2>
           <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-cyan-200">{`curl -H "x-api-key: fp_live_xxx" https://your-domain.com/api/v1/escrows`}</pre>
         </section>
+
+        <section className="rounded-2xl border border-white/10 bg-slate-900/80 p-5">
+          <h2 className="text-xl font-semibold">Create Escrow</h2>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-cyan-200">{`POST /api/v1/escrows
+x-api-key: fp_live_xxx
+{
+  "clientWallet": "client_pubkey",
+  "freelancerWallet": "freelancer_pubkey",
+  "amountSol": 1.25
+}`}</pre>
+        </section>
+
+        <section className="rounded-2xl border border-white/10 bg-slate-900/80 p-5">
+          <h2 className="text-xl font-semibold">Release / Dispute</h2>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-black/40 p-3 text-cyan-200">{`POST /api/v1/escrows/{id}/release
+POST /api/v1/escrows/{id}/dispute`}</pre>
+        </section>
       </div>
     </main>
   );
